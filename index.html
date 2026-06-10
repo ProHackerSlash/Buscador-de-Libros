@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buscador de Libros</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f4f0;
+      --bg-tertiary: #eeedea;
+      --text-primary: #1a1a1a;
+      --text-secondary: #6b6b6b;
+      --border-light: rgba(0,0,0,0.12);
+      --border-mid: rgba(0,0,0,0.22);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --blue-50: #E6F1FB;
+      --blue-400: #378ADD;
+      --blue-600: #185FA5;
+      --blue-800: #0C447C;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1e1e;
+        --bg-secondary: #2a2a2a;
+        --bg-tertiary: #141414;
+        --text-primary: #f0f0f0;
+        --text-secondary: #9a9a9a;
+        --border-light: rgba(255,255,255,0.1);
+        --border-mid: rgba(255,255,255,0.2);
+        --blue-50: #0c2540;
+        --blue-400: #378ADD;
+        --blue-600: #85B7EB;
+        --blue-800: #B5D4F4;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem;
+    }
+
+    /* Header */
+    .header { margin-bottom: 2rem; }
+    .header h1 {
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header h1 i { color: var(--blue-400); font-size: 28px; }
+    .header p { font-size: 15px; color: var(--text-secondary); }
+
+    /* Search bar */
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1.25rem;
+    }
+    .search-bar input {
+      flex: 1;
+      height: 44px;
+      padding: 0 16px;
+      border: 1px solid var(--border-mid);
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      outline: none;
+      transition: box-shadow 0.15s;
+    }
+    .search-bar input:focus { box-shadow: 0 0 0 3px rgba(55,138,221,0.25); border-color: var(--blue-400); }
+    .search-bar input::placeholder { color: var(--text-secondary); }
+    .btn-search {
+      height: 44px;
+      padding: 0 20px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--blue-400);
+      background: var(--blue-400);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+    .btn-search:hover { background: var(--blue-600); border-color: var(--blue-600); }
+
+    /* Filter panel */
+    .filter-panel {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .filter-section { margin-bottom: 1rem; }
+    .filter-section:last-child { margin-bottom: 0; }
+    .filter-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 5px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border-mid);
+      font-size: 13px;
+      cursor: pointer;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .chip:hover { border-color: var(--blue-400); color: var(--blue-600); }
+    .chip.active {
+      background: var(--blue-50);
+      border-color: var(--blue-400);
+      color: var(--blue-800);
+      font-weight: 500;
+    }
+    .selects-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .select-wrap { position: relative; flex: 1; min-width: 150px; }
+    .select-wrap i {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 15px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+    .select-wrap select {
+      width: 100%;
+      height: 38px;
+      padding: 0 32px 0 12px;
+      border: 1px solid var(--border-mid);
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      appearance: none;
+      cursor: pointer;
+      outline: none;
+    }
+    .select-wrap select:focus { box-shadow: 0 0 0 3px rgba(55,138,221,0.2); border-color: var(--blue-400); }
+
+    /* Results */
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+    .results-count { font-size: 14px; color: var(--text-secondary); }
+
+    /* Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 14px;
+    }
+    .book-card {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    }
+    .book-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+      border-color: var(--blue-400);
+    }
+    .book-cover {
+      height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+    }
+    .book-body { padding: 12px; }
+    .book-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.35;
+      margin-bottom: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .book-author { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; }
+    .book-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .genre-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100px;
+    }
+    .rating {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+    .rating i { color: #EF9F27; font-size: 13px; }
+
+    /* Empty */
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 4rem 0;
+      color: var(--text-secondary);
+    }
+    .empty i { font-size: 48px; margin-bottom: 14px; display: block; }
+    .empty p { font-size: 15px; }
+
+    /* Modal */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--bg-primary);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-mid);
+      padding: 1.5rem;
+      max-width: 400px;
+      width: 100%;
+      animation: modalIn 0.18s ease;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 1rem;
+    }
+    .modal-header h2 { font-size: 18px; font-weight: 600; color: var(--text-primary); line-height: 1.3; }
+    .modal-close {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .modal-close:hover { background: var(--bg-tertiary); }
+    .modal-cover {
+      height: 90px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      margin-bottom: 1rem;
+    }
+    .modal-detail {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+    }
+    .modal-detail i { font-size: 16px; flex-shrink: 0; }
+    .modal-detail strong { color: var(--text-primary); font-weight: 500; }
+    .modal-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    /* Footer hint */
+    .footer-hint {
+      text-align: center;
+      margin-top: 3rem;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 600px) {
+      .selects-row { flex-direction: column; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="header">
+      <h1><i class="ti ti-books"></i>Buscador de libros</h1>
+      <p>Encuentra libros por título, autor o género</p>
+    </div>
+
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Título, autor o palabra clave..." oninput="filterBooks()" />
+      <button class="btn-search" onclick="filterBooks()">
+        <i class="ti ti-search"></i> Buscar
+      </button>
+    </div>
+
+    <div class="filter-panel">
+      <div class="filter-section">
+        <div class="filter-title"><i class="ti ti-layout-grid"></i> Género</div>
+        <div class="chips-wrap" id="genreChips"></div>
+      </div>
+      <div class="filter-section">
+        <div class="filter-title"><i class="ti ti-adjustments-horizontal"></i> Filtros adicionales</div>
+        <div class="selects-row">
+          <div class="select-wrap">
+            <select id="authorFilter" onchange="filterBooks()">
+              <option value="">Todos los autores</option>
+            </select>
+            <i class="ti ti-chevron-down"></i>
+          </div>
+          <div class="select-wrap">
+            <select id="langFilter" onchange="filterBooks()">
+              <option value="">Todos los idiomas</option>
+              <option value="es">Español</option>
+              <option value="en">Inglés</option>
+              <option value="fr">Francés</option>
+            </select>
+            <i class="ti ti-chevron-down"></i>
+          </div>
+          <div class="select-wrap">
+            <select id="sortFilter" onchange="filterBooks()">
+              <option value="title">Ordenar: título A-Z</option>
+              <option value="rating">Ordenar: mejor valorado</option>
+              <option value="year">Ordenar: más reciente</option>
+            </select>
+            <i class="ti ti-chevron-down"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="results-header">
+      <span class="results-count" id="resultsCount">Cargando...</span>
+    </div>
+
+    <div id="grid" class="grid"></div>
+
+    <p class="footer-hint">📚 Mostrando catálogo de ejemplo — puedes conectar cualquier API de libros</p>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-bg" id="modal" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="mTitle"></h2>
+        <button class="modal-close" onclick="closeModal()" aria-label="Cerrar">
+          <i class="ti ti-x"></i>
+        </button>
+      </div>
+      <div class="modal-cover" id="mCover"></div>
+      <div id="mDetails"></div>
+      <p class="modal-desc" id="mDesc"></p>
+    </div>
+  </div>
+
+  <script>
+    const BOOKS = [
+      {id:1,  title:"Cien años de soledad",            author:"Gabriel García Márquez", genre:"Realismo mágico",    lang:"es", year:1967, rating:4.9, desc:"La saga de la familia Buendía en el pueblo mítico de Macondo, obra cumbre del realismo mágico latinoamericano.", emoji:"🌿", color:"#d4edda", badge:"#276942"},
+      {id:2,  title:"Don Quijote de la Mancha",        author:"Miguel de Cervantes",    genre:"Clásico",           lang:"es", year:1605, rating:4.7, desc:"Las aventuras de un hidalgo manchego que, enloquecido por leer libros de caballerías, decide convertirse en caballero andante.", emoji:"⚔️", color:"#fff3cd", badge:"#856404"},
+      {id:3,  title:"1984",                            author:"George Orwell",          genre:"Distopía",          lang:"en", year:1949, rating:4.8, desc:"Una sociedad totalitaria donde el Gran Hermano lo vigila todo y el pensamiento libre es un crimen.", emoji:"👁️",  color:"#f8d7da", badge:"#842029"},
+      {id:4,  title:"El nombre del viento",            author:"Patrick Rothfuss",       genre:"Fantasía",          lang:"es", year:2007, rating:4.8, desc:"La historia de Kvothe, un mago legendario, narrada desde su propia perspectiva en una posada apartada.", emoji:"🌙", color:"#e8e4fa", badge:"#4c3a9e"},
+      {id:5,  title:"Sapiens",                         author:"Yuval Noah Harari",      genre:"No ficción",        lang:"en", year:2011, rating:4.6, desc:"Un recorrido por la historia de la humanidad, desde el Homo sapiens primitivo hasta la sociedad moderna.", emoji:"🧠", color:"#d1ecf1", badge:"#0c5460"},
+      {id:6,  title:"El Alquimista",                   author:"Paulo Coelho",           genre:"Ficción filosófica", lang:"es", year:1988, rating:4.5, desc:"La historia de Santiago, un pastor andaluz que sueña con encontrar un tesoro en las pirámides de Egipto.", emoji:"✨", color:"#fff3cd", badge:"#856404"},
+      {id:7,  title:"Crimen y castigo",                author:"Fiódor Dostoyevski",     genre:"Clásico",           lang:"es", year:1866, rating:4.7, desc:"Un estudiante comete un asesinato y debe lidiar con el peso moral y psicológico de su acto.", emoji:"🕯️", color:"#fff3cd", badge:"#856404"},
+      {id:8,  title:"Dune",                            author:"Frank Herbert",          genre:"Ciencia ficción",   lang:"en", year:1965, rating:4.8, desc:"En el planeta desértico Arrakis, la lucha por el control de la especia más valiosa del universo.", emoji:"🏜️", color:"#fff3cd", badge:"#856404"},
+      {id:9,  title:"La sombra del viento",            author:"Carlos Ruiz Zafón",      genre:"Misterio",          lang:"es", year:2001, rating:4.7, desc:"En la Barcelona de posguerra, un niño descubre un libro misterioso cuyo autor parece estar siendo borrado de la historia.", emoji:"📚", color:"#fce4ec", badge:"#8b1a35"},
+      {id:10, title:"Fundación",                       author:"Isaac Asimov",           genre:"Ciencia ficción",   lang:"es", year:1951, rating:4.7, desc:"Un matemático predice la caída del Imperio Galáctico y trabaja para preservar el conocimiento de la humanidad.", emoji:"🚀", color:"#d1ecf1", badge:"#0c5460"},
+      {id:11, title:"Harry Potter y la piedra filosofal", author:"J.K. Rowling",        genre:"Fantasía",          lang:"es", year:1997, rating:4.8, desc:"Un niño huérfano descubre que es un mago y comienza sus estudios en el Colegio Hogwarts de Magia.", emoji:"⚡", color:"#e8e4fa", badge:"#4c3a9e"},
+      {id:12, title:"El código Da Vinci",              author:"Dan Brown",              genre:"Thriller",          lang:"es", year:2003, rating:4.3, desc:"Un profesor de simbología descubre un mensaje oculto en las obras de Da Vinci que sacude los cimientos del cristianismo.", emoji:"🔐", color:"#f8d7da", badge:"#842029"},
+      {id:13, title:"Orgullo y prejuicio",             author:"Jane Austen",            genre:"Romance",           lang:"en", year:1813, rating:4.7, desc:"La historia de los amores y desventuras de la familia Bennet en la Inglaterra rural del siglo XIX.", emoji:"💌", color:"#fce4ec", badge:"#8b1a35"},
+      {id:14, title:"El señor de los anillos",         author:"J.R.R. Tolkien",         genre:"Fantasía",          lang:"en", year:1954, rating:4.9, desc:"Un hobbit y sus compañeros emprenden una épica travesía para destruir un anillo de poder en las llamas del monte Doom.", emoji:"💍", color:"#e8e4fa", badge:"#4c3a9e"},
+      {id:15, title:"Homo Deus",                       author:"Yuval Noah Harari",      genre:"No ficción",        lang:"es", year:2015, rating:4.5, desc:"Una exploración del futuro de la humanidad, sus nuevas ambiciones y los desafíos del siglo XXI.", emoji:"🔮", color:"#d1ecf1", badge:"#0c5460"},
+      {id:16, title:"El perfume",                      author:"Patrick Süskind",        genre:"Ficción histórica", lang:"es", year:1985, rating:4.6, desc:"La historia de Jean-Baptiste Grenouille, un asesino en serie en el siglo XVIII que busca crear el perfume perfecto.", emoji:"🌹", color:"#fce4ec", badge:"#8b1a35"},
+    ];
+
+    const GENRES = [...new Set(BOOKS.map(b => b.genre))].sort();
+    let activeGenre = '';
+
+    function buildChips() {
+      const wrap = document.getElementById('genreChips');
+      const allChip = document.createElement('button');
+      allChip.className = 'chip active';
+      allChip.textContent = 'Todos';
+      allChip.onclick = () => setGenre('', allChip);
+      wrap.appendChild(allChip);
+      GENRES.forEach(g => {
+        const c = document.createElement('button');
+        c.className = 'chip';
+        c.textContent = g;
+        c.onclick = () => setGenre(g, c);
+        wrap.appendChild(c);
+      });
+    }
+
+    function setGenre(g, el) {
+      activeGenre = g;
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      filterBooks();
+    }
+
+    function buildAuthorSelect() {
+      const sel = document.getElementById('authorFilter');
+      [...new Set(BOOKS.map(b => b.author))].sort().forEach(a => {
+        const o = document.createElement('option');
+        o.value = a; o.textContent = a;
+        sel.appendChild(o);
+      });
+    }
+
+    function filterBooks() {
+      const q    = document.getElementById('searchInput').value.toLowerCase();
+      const auth = document.getElementById('authorFilter').value;
+      const lang = document.getElementById('langFilter').value;
+      const sort = document.getElementById('sortFilter').value;
+
+      let res = BOOKS.filter(b => {
+        const mQ = !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || b.genre.toLowerCase().includes(q);
+        const mG = !activeGenre || b.genre === activeGenre;
+        const mA = !auth || b.author === auth;
+        const mL = !lang || b.lang === lang;
+        return mQ && mG && mA && mL;
+      });
+
+      if (sort === 'rating') res.sort((a, b) => b.rating - a.rating);
+      else if (sort === 'year') res.sort((a, b) => b.year - a.year);
+      else res.sort((a, b) => a.title.localeCompare(b.title));
+
+      renderGrid(res);
+    }
+
+    function renderGrid(books) {
+      const grid  = document.getElementById('grid');
+      const count = document.getElementById('resultsCount');
+      count.textContent = books.length === 0
+        ? 'Sin resultados'
+        : `${books.length} libro${books.length !== 1 ? 's' : ''} encontrado${books.length !== 1 ? 's' : ''}`;
+
+      if (!books.length) {
+        grid.innerHTML = `<div class="empty"><i class="ti ti-books-off"></i><p>No encontramos libros con esos filtros.<br>Intenta con otros criterios.</p></div>`;
+        return;
+      }
+
+      grid.innerHTML = books.map(b => `
+        <div class="book-card" onclick="openModal(${b.id})">
+          <div class="book-cover" style="background:${b.color}">${b.emoji}</div>
+          <div class="book-body">
+            <div class="book-title">${b.title}</div>
+            <div class="book-author">${b.author}</div>
+            <div class="book-footer">
+              <span class="genre-badge" style="background:${b.color};color:${b.badge}">${b.genre}</span>
+              <span class="rating"><i class="ti ti-star-filled"></i>${b.rating}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openModal(id) {
+      const b = BOOKS.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('mTitle').textContent = b.title;
+      const cover = document.getElementById('mCover');
+      cover.style.background = b.color;
+      cover.textContent = b.emoji;
+      document.getElementById('mDetails').innerHTML = `
+        <div class="modal-detail"><i class="ti ti-user"></i><span><strong>${b.author}</strong></span></div>
+        <div class="modal-detail"><i class="ti ti-tag"></i><span>${b.genre}</span></div>
+        <div class="modal-detail"><i class="ti ti-calendar"></i><span>${b.year}</span></div>
+        <div class="modal-detail"><i class="ti ti-star"></i><span>${b.rating} / 5.0</span></div>
+        <div class="modal-detail"><i class="ti ti-language"></i><span>${b.lang === 'es' ? 'Español' : b.lang === 'en' ? 'Inglés' : 'Francés'}</span></div>
+      `;
+      document.getElementById('mDesc').textContent = b.desc;
+      document.getElementById('modal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modal').classList.remove('open');
+    }
+
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    buildChips();
+    buildAuthorSelect();
+    filterBooks();
+  </script>
+</body>
+</html>
